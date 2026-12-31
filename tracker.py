@@ -204,15 +204,102 @@ def weekly_streaks(checkins, resolution, per_week, today):
 
 
 # -------- Level 5 --------
-# Turn the messy log into check ins. Returns (checkins, bad_lines).
+# Turn the messy log into check ins. Returns (checkIns, badLines).
 def clean_log(lines, goals, today):
-    return None
+    checkIns = []
+    badLines = []
+    goalNames = []
+    lineNumber = 0
+
+    for name in goals:  
+        goalNames.append(name.lower()) 
+
+    for line in lines:  
+        lineNumber += 1
+
+        if type(line) != str:  #If not text, mark bad
+            badLines.append(lineNumber)
+            continue
+
+        parts = line.split(",")
+
+        if len(parts) != 2:  # If not 2 parts, mark bad
+            badLines.append(lineNumber)
+            continue
+
+        dateText = parts[0].strip()  #The stripped date
+        resolution = parts[1].strip().lower()  #The lowercase rseolution
+
+        if resolution not in goalNames:  #If not one of the goals, mark bad
+            badLines.append(lineNumber)
+            continue
+
+        if dateText.lower() == "undo": 
+            found = False 
+            position = len(checkIns) - 1  #Starting from the last checkin,
+
+            while position >= 0 and found == False:  #Going backwards
+                if checkIns[position][1] == resolution:  #If same resolution,
+                    checkIns.pop(position)  #Remove the check in and stop the loop
+                    found = True
+                position -= 1 #Move back by one
+
+            if found == False:  #If there was nothing to undo, mark bad
+                badLines.append(lineNumber)
+            continue
+
+
+        goodDate = True 
+        try:
+            if "/" in dateText:  #m/d/y format
+                month, day, year = dateText.split("/")  #Split to 3 parts
+                checkInDate = str(date(int(year), int(month), int(day)))  #Make it YYYY-MM-DD format
+                if len(year) != 4: 
+                    goodDate = False
+            else:  #Already in YYYY-MM-DD?
+                checkInDate = str(date.fromisoformat(dateText))  #Check if it's a real date
+                if len(dateText) != 10: 
+                    goodDate = False
+
+            if checkInDate > today:  #Future date?
+                goodDate = False
+        except ValueError:  #Not real date
+            goodDate = False
+
+        if goodDate:  #Save the checkin only if the date is good
+            checkIns.append((checkInDate, resolution))
+        else:  #If the date is bad, mark bad
+            badLines.append(lineNumber)
+
+    return (checkIns, badLines)
 
 
 # One row per resolution: (resolution, days, longest, current, unit).
 def report(lines, goals, today):
-    return None
+    checkIns, badLines = clean_log(lines, goals, today)  #Clean the log before starting
+    sortedRows = []
+    rows = []
 
+    for resolution in goals:
+        days = days_done(checkIns, resolution) 
+        goal = goals[resolution]
+
+        if goal == "daily":
+            longest, current = freeze_streaks(checkIns, resolution, today)
+            unit = "days"
+        else: 
+            longest, current = weekly_streaks(checkIns, resolution, goal, today)
+            unit = "weeks"
+
+        sortedRows.append((-days, resolution, longest, current, unit))  #Most days first
+
+    sortedRows.sort()  #Sort by dates then names
+
+    #Put each row back in the good order and make the days positive like they're suposed to be
+    for row in sortedRows:  
+        rows.append((row[1], -row[0], row[2], row[3], row[4])) 
+
+    return rows
 
 if __name__ == "__main__":
     # Try your functions here.
