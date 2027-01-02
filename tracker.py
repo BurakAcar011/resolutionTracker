@@ -309,3 +309,5 @@ if __name__ == "__main__":
     print(weekly_streaks(CHECKINS, "gym", GOALS["gym"], TODAY))
     print(clean_log(RAW_LOG, GOALS, TODAY))
     print(report(RAW_LOG, GOALS, TODAY))
+
+#Yay!
