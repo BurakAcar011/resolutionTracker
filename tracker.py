@@ -20,20 +20,20 @@ def days_done(checkins, resolution):
     days = []
     try:
         resolution = resolution.lower()
-    except AttributeError:
+    except AttributeError:  
         print("That's not a valid resolution. Please enter a string.")
         return None
 
     try:
         for checkIn in checkins:
-            if resolution == checkIn[1].lower() and checkIn[0] not in days:
+            if resolution == checkIn[1].lower() and checkIn[0] not in days:  #Same resolution on a new day?
                 count += 1
-                days.append(checkIn[0])
+                days.append(checkIn[0])  #Remember the day so its not counted twice
         return count
-    except AttributeError:
+    except AttributeError: 
         print("That's not a valid resolution. Please enter a normal string resolution like a normal person.")
         return None
-    except TypeError:
+    except TypeError: 
         print("That's not a valid checkin list.")
         return None
     
@@ -44,7 +44,7 @@ def days_done(checkins, resolution):
 def daily_streaks(checkins, resolution, today):
     days = []
     try:
-        resolution = resolution.lower()
+        resolution = resolution.lower() 
     except AttributeError:
         print("That's not a valid resolution. Please enter a string.")
         return None
@@ -52,7 +52,7 @@ def daily_streaks(checkins, resolution, today):
     try:
         for checkIn in checkins:
             if resolution == checkIn[1].lower():
-                day = date.fromisoformat(checkIn[0])
+                day = date.fromisoformat(checkIn[0])  #Turn the text into a real date
                 if day not in days:
                     days.append(day)
     except AttributeError:
@@ -62,28 +62,28 @@ def daily_streaks(checkins, resolution, today):
         print("That's not a valid checkin list.")
         return None
 
-    days.sort()
+    days.sort()  #Oldest day first
     longest = 0
     streak = 0
-    previous = None
+    previous = None  #No day before the first one
 
 #Longest streak
     for day in days:
-        if previous is not None and day == previous + timedelta(days=1):
+        if previous is not None and day == previous + timedelta(days=1):  #Right after the last day?
             streak += 1
         else:
-            streak = 1
-        if streak > longest:
+            streak = 1  
+        if streak > longest: 
             longest = streak
-        previous = day
+        previous = day 
 
 #Current streak
     current = 0
-    day = date.fromisoformat(today)
-    if day not in days:
+    day = date.fromisoformat(today) 
+    if day not in days:  #No check in today yet, so start from yesterday
         day -= timedelta(days=1)
 
-    while day in days:
+    while day in days:  #Count back until a day is missed
         current += 1
         day -= timedelta(days=1)
 
@@ -96,16 +96,16 @@ def freeze_streaks(checkins, resolution, today):
 
     checkInDays = []
     try:
-        resolution = resolution.lower()
-    except AttributeError:
+        resolution = resolution.lower() 
+    except AttributeError: 
         print("That's not a valid resolution. Please enter a string.")
         return None
 
     try:
         for checkIn in checkins:
-            if resolution == checkIn[1].lower():
-                day = date.fromisoformat(checkIn[0])
-                if day not in checkInDays:
+            if resolution == checkIn[1].lower(): 
+                day = date.fromisoformat(checkIn[0]) 
+                if day not in checkInDays: 
                     checkInDays.append(day)
     except AttributeError:
         print("That's not a valid resolution. Please enter a normal string resolution like a normal person.")
@@ -114,38 +114,38 @@ def freeze_streaks(checkins, resolution, today):
         print("That's not a valid checkin list.")
         return None
 
-    if not checkInDays:
+    if not checkInDays:  #No check ins means no streaks
         return (0, 0)
 
-    checkInDays.sort()
-    firstDay = checkInDays[0]
+    checkInDays.sort()  #Oldest day first
+    firstDay = checkInDays[0] 
     todayDate = date.fromisoformat(today)
-    if firstDay > todayDate:
+    if firstDay > todayDate:  #Only future check ins?
         return (0, 0)
 
     longest = 0
     current = 0
-    day = firstDay
+    day = firstDay  #Start from the first check in
     currentMonth = (day.year, day.month)
     freezeUsed = False
 
-    while day <= todayDate:
+    while day <= todayDate:  #For each day to today,
         dayMonth = (day.year, day.month)
-        if dayMonth != currentMonth:
+        if dayMonth != currentMonth:  #New month, so get a new freeze
             currentMonth = dayMonth
             freezeUsed = False
 
-        if day in checkInDays:
+        if day in checkInDays:  #Checked in today?
             current += 1
-            if current > longest:
+            if current > longest: 
                 longest = current
-        elif day < todayDate:
+        elif day < todayDate:  #Missed a day
             if freezeUsed:
                 current = 0
             else:
                 freezeUsed = True
 
-        day += timedelta(days=1)
+        day += timedelta(days=1)  #Next day
 
     return (longest, current)
 
@@ -156,49 +156,49 @@ def weekly_streaks(checkins, resolution, per_week, today):
     
     checkInDays = []
     try:
-        resolution = resolution.lower()
-    except AttributeError:
+        resolution = resolution.lower()  #Lowercase so capital letters don't matter
+    except AttributeError: 
         print("That's not a valid resolution. Please enter a string.")
         return None
 
-    todayDate = date.fromisoformat(today)
+    todayDate = date.fromisoformat(today)  #Today as a real date
     try:
         for checkIn in checkins:
-            if resolution == checkIn[1].lower():
-                day = date.fromisoformat(checkIn[0])
-                if day <= todayDate and day not in checkInDays:
+            if resolution == checkIn[1].lower():  #Same resolution?
+                day = date.fromisoformat(checkIn[0])  #Turn the text into a real date
+                if day <= todayDate and day not in checkInDays:  #Skip future days and repeats
                     checkInDays.append(day)
-    except AttributeError:
+    except AttributeError:  
         print("That's not a valid resolution. Please enter a normal string resolution like a normal person.")
         return None
     except TypeError:
         print("That's not a valid checkin list.")
         return None
 
-    if not checkInDays:
+    if not checkInDays:  #No check ins means no streaks
         return (0, 0)
 
-    checkInDays.sort()
-    firstDay = checkInDays[0]
-    weekStart = firstDay - timedelta(days=firstDay.weekday())
-    currentWeek = todayDate - timedelta(days=todayDate.weekday())
+    checkInDays.sort()  #Oldest day first
+    firstDay = checkInDays[0]  #The first check in
+    weekStart = firstDay - timedelta(days=firstDay.weekday())  #Monday of the first week
+    currentWeek = todayDate - timedelta(days=todayDate.weekday())  #Monday of this week
     longest = 0
     current = 0
 
-    while weekStart <= currentWeek:
+    while weekStart <= currentWeek:  #Go week by week until this week
         daysThisWeek = 0
         for day in checkInDays:
-            if weekStart <= day < weekStart + timedelta(days=7):
+            if weekStart <= day < weekStart + timedelta(days=7):  #Is the day in this week?
                 daysThisWeek += 1
 
-        if daysThisWeek >= per_week:
+        if daysThisWeek >= per_week:  #Met the goal, so the streak goes up
             current += 1
             if current > longest:
                 longest = current
         elif weekStart < currentWeek:
             current = 0
 
-        weekStart += timedelta(days=7)
+        weekStart += timedelta(days=7)  #Next week
 
     return (longest, current)
 
@@ -304,3 +304,8 @@ def report(lines, goals, today):
 if __name__ == "__main__":
     # Try your functions here.
     print(days_done(CHECKINS, "read"))
+    print(daily_streaks(CHECKINS, "read", TODAY))
+    print(freeze_streaks(CHECKINS, "read", TODAY))
+    print(weekly_streaks(CHECKINS, "gym", GOALS["gym"], TODAY))
+    print(clean_log(RAW_LOG, GOALS, TODAY))
+    print(report(RAW_LOG, GOALS, TODAY))
